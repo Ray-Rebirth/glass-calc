@@ -18,7 +18,7 @@ jobs:
           node-version: '22'
 
       - name: Setup Java
-        uses: actions/setup-java@v5
+        uses: actions/setup-java@v4
         with:
           distribution: 'temurin'
           java-version: '17'
@@ -32,6 +32,11 @@ jobs:
             cp *.html app-build/www/index.html
           fi
 
+          if [ -f assets/icon.png ]; then
+            mkdir -p app-build/assets
+            cp assets/icon.png app-build/assets/icon.png
+          fi
+
           cd app-build
           cat << 'EOF' > package.json
           {
@@ -41,9 +46,14 @@ jobs:
           }
           EOF
 
-          npm install @capacitor/core@6 @capacitor/cli@6 @capacitor/android@6
-          npx cap init "Glass Calc" "com.aagii.glasscalc" --web-dir=www
+          npm install @capacitor/core@6 @capacitor/cli@6 @capacitor/android@6 @capacitor/assets
+          npx cap init "Ray" "com.aagii.glasscalc" --web-dir=www
           npx cap add android
+
+          if [ -f assets/icon.png ]; then
+            npx @capacitor/assets generate --android --icon
+          fi
+
           npx cap sync android
           cd android
           chmod +x gradlew

@@ -51,7 +51,7 @@ jobs:
           npx cap add android
 
           if [ -f assets/icon.png ]; then
-            npx @capacitor/assets generate --android --icon
+            npx @capacitor/assets generate --android
           fi
 
           npx cap sync android

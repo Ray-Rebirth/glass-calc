@@ -2,25 +2,27 @@
 <html lang="mn">
 <head>
   <meta charset="UTF-8" />
-  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>Offline Liquid Glass Calculator</title>
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
+  <title>Ray</title>
   <style>
     :root {
-      --glass-bg: rgba(255, 255, 255, 0.12);
-      --glass-bg-strong: rgba(15, 20, 32, 0.72);
-      --glass-border: rgba(255, 255, 255, 0.24);
-      --glass-highlight: rgba(255, 255, 255, 0.45);
+      --glass-bg: rgba(255, 255, 255, 0.11);
+      --glass-panel: rgba(12, 16, 28, 0.88);
+      --glass-border: rgba(255, 255, 255, 0.22);
+      --glass-shine: rgba(255, 255, 255, 0.44);
       --btn-bg: rgba(255, 255, 255, 0.12);
-      --btn-hover: rgba(255, 255, 255, 0.22);
       --btn-active: rgba(255, 255, 255, 0.34);
       --op-bg: rgba(255, 159, 10, 0.25);
-      --op-text: #ffcc66;
+      --op-border: rgba(255, 204, 102, 0.38);
+      --op-text: #ffd166;
       --danger-bg: rgba(255, 69, 58, 0.24);
+      --danger-border: rgba(255, 138, 128, 0.36);
       --danger-text: #ff8a80;
+      --accent-grad: linear-gradient(135deg, rgba(56, 189, 248, 0.80), rgba(168, 85, 247, 0.80));
       --text-main: #ffffff;
-      --text-sub: rgba(255, 255, 255, 0.74);
+      --text-sub: rgba(255, 255, 255, 0.72);
       --blur-amount: 28px;
-      --dim-amount: 0.20;
+      --dim-amount: 0.24;
       --font-sans: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Inter, sans-serif;
       --font-mono: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, "Liberation Mono", monospace;
     }
@@ -30,29 +32,25 @@
       margin: 0;
       padding: 0;
       user-select: none;
+      -webkit-user-select: none;
       -webkit-tap-highlight-color: transparent;
     }
 
-    body {
-      min-height: 100vh;
-      display: flex;
-      justify-content: center;
-      align-items: center;
+    html, body {
+      width: 100%;
+      height: 100dvh;
+      overflow: hidden;
+      background: #05070d;
       font-family: var(--font-sans);
       color: var(--text-main);
-      padding: 16px;
-      overflow: hidden;
-      position: relative;
-      background: #06080e;
     }
 
-    /* Офлайн ханын зураг болон бүдэгрүүлэлт */
     .wallpaper-layer {
       position: fixed;
-      inset: -24px;
+      inset: -20px;
       background-size: cover;
       background-position: center;
-      filter: blur(calc(var(--blur-amount) * 0.2)) saturate(1.22);
+      filter: blur(calc(var(--blur-amount) * 0.18)) saturate(1.25);
       transition: background-image 0.35s ease, filter 0.2s ease;
       z-index: 0;
     }
@@ -60,459 +58,566 @@
     .wallpaper-dim {
       position: fixed;
       inset: 0;
-      background: rgba(5, 8, 16, var(--dim-amount));
-      transition: background 0.2s ease;
+      background: linear-gradient(
+        180deg,
+        rgba(4, 7, 15, calc(var(--dim-amount) + 0.08)) 0%,
+        rgba(4, 7, 15, var(--dim-amount)) 45%,
+        rgba(4, 7, 15, calc(var(--dim-amount) + 0.16)) 100%
+      );
       z-index: 1;
       pointer-events: none;
     }
 
-    /* Хөвөгч гэрлийн орбууд */
     .orb {
       position: fixed;
       border-radius: 50%;
-      filter: blur(95px);
+      filter: blur(100px);
       pointer-events: none;
       z-index: 1;
       transition: opacity 0.3s ease;
     }
     .orb-1 {
-      width: 340px;
-      height: 340px;
-      top: 8%;
-      left: 14%;
-      background: rgba(56, 189, 248, 0.35);
-      animation: floatOrb1 10s ease-in-out infinite alternate;
+      width: min(320px, 65vw);
+      height: min(320px, 65vw);
+      top: 6%;
+      left: -40px;
+      background: rgba(56, 189, 248, 0.32);
     }
     .orb-2 {
-      width: 360px;
-      height: 360px;
-      bottom: 8%;
-      right: 14%;
-      background: rgba(168, 85, 247, 0.32);
-      animation: floatOrb2 12s ease-in-out infinite alternate;
+      width: min(340px, 70vw);
+      height: min(340px, 70vw);
+      bottom: 12%;
+      right: -50px;
+      background: rgba(168, 85, 247, 0.30);
     }
 
-    @keyframes floatOrb1 {
-      0% { transform: translate(0, 0) scale(1); }
-      100% { transform: translate(35px, 25px) scale(1.12); }
+    .toast-msg {
+      position: fixed;
+      top: max(62px, calc(env(safe-area-inset-top) + 48px));
+      left: 50%;
+      transform: translateX(-50%) translateY(-14px);
+      background: rgba(15, 23, 42, 0.92);
+      backdrop-filter: blur(20px);
+      -webkit-backdrop-filter: blur(20px);
+      border: 1px solid rgba(255, 255, 255, 0.25);
+      color: #fff;
+      padding: 8px 16px;
+      border-radius: 999px;
+      font-size: 12px;
+      font-weight: 500;
+      opacity: 0;
+      pointer-events: none;
+      z-index: 50;
+      transition: all 0.22s ease;
+      box-shadow: 0 10px 25px rgba(0, 0, 0, 0.35);
     }
-    @keyframes floatOrb2 {
-      0% { transform: translate(0, 0) scale(1); }
-      100% { transform: translate(-35px, -25px) scale(1.1); }
+    .toast-msg.show {
+      opacity: 1;
+      transform: translateX(-50%) translateY(0);
     }
 
-    /* Гол шилэн хүрээ */
-    .calc-shell {
+    .app-viewport {
       position: relative;
       z-index: 5;
       width: 100%;
-      max-width: 405px;
-      background: var(--glass-bg);
-      backdrop-filter: blur(var(--blur-amount)) saturate(180%);
-      -webkit-backdrop-filter: blur(var(--blur-amount)) saturate(180%);
-      border-radius: 36px;
-      border: 1px solid var(--glass-border);
-      padding: 22px;
-      box-shadow:
-        0 30px 70px rgba(0, 0, 0, 0.55),
-        inset 0 1.5px 1px var(--glass-highlight),
-        inset 0 -1px 1px rgba(255, 255, 255, 0.08);
-      overflow: hidden;
+      height: 100dvh;
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      gap: clamp(6px, 1.4dvh, 14px);
+      padding-top: max(12px, env(safe-area-inset-top));
+      padding-bottom: max(14px, env(safe-area-inset-bottom));
+      padding-left: max(12px, env(safe-area-inset-left));
+      padding-right: max(12px, env(safe-area-inset-right));
     }
 
-    /* Дээд самбар */
-    .header {
+    .left-panel {
+      display: flex;
+      flex-direction: column;
+      flex: 1;
+      min-height: 0;
+      gap: clamp(6px, 1.4dvh, 14px);
+    }
+
+    .top-nav {
       display: flex;
       justify-content: space-between;
       align-items: center;
-      margin-bottom: 14px;
+      gap: 8px;
+      flex-shrink: 0;
     }
 
-    .pill-tag {
+    .brand-badge {
       display: inline-flex;
       align-items: center;
-      gap: 7px;
-      font-size: 11px;
-      font-weight: 600;
-      letter-spacing: 0.06em;
-      text-transform: uppercase;
-      padding: 6px 12px;
+      gap: 8px;
+      padding: 7px 14px;
       border-radius: 999px;
-      background: rgba(255, 255, 255, 0.12);
-      border: 1px solid rgba(255, 255, 255, 0.2);
-      color: var(--text-main);
+      background: var(--glass-bg);
+      backdrop-filter: blur(var(--blur-amount)) saturate(180%);
+      -webkit-backdrop-filter: blur(var(--blur-amount)) saturate(180%);
+      border: 1px solid var(--glass-border);
+      box-shadow: inset 0 1px 0 var(--glass-shine);
+      font-size: 13px;
+      font-weight: 600;
+      letter-spacing: 0.04em;
+      color: #fff;
     }
 
-    .pill-dot {
+    .brand-dot {
       width: 7px;
       height: 7px;
       border-radius: 50%;
-      background: #4ade80;
-      box-shadow: 0 0 10px #4ade80;
+      background: #38bdf8;
+      box-shadow: 0 0 10px #38bdf8;
     }
 
-    .header-btns {
+    .nav-actions {
       display: flex;
       gap: 7px;
     }
 
-    .glass-chip {
-      background: rgba(255, 255, 255, 0.12);
-      border: 1px solid rgba(255, 255, 255, 0.2);
-      color: var(--text-main);
+    .nav-pill {
       padding: 7px 12px;
       border-radius: 999px;
+      background: var(--glass-bg);
+      backdrop-filter: blur(var(--blur-amount)) saturate(180%);
+      -webkit-backdrop-filter: blur(var(--blur-amount)) saturate(180%);
+      border: 1px solid var(--glass-border);
+      box-shadow: inset 0 1px 0 var(--glass-shine);
+      color: var(--text-main);
       font-family: var(--font-sans);
       font-size: 12px;
       font-weight: 500;
       cursor: pointer;
-      transition: all 0.18s ease;
+      transition: all 0.15s ease;
+      white-space: nowrap;
     }
 
-    .glass-chip:hover {
-      background: rgba(255, 255, 255, 0.22);
-      transform: translateY(-1px);
+    .nav-pill:active {
+      transform: scale(0.95);
+      background: var(--btn-active);
     }
 
-    .glass-chip.active {
+    .nav-pill.active {
       background: rgba(255, 255, 255, 0.28);
-      border-color: rgba(255, 255, 255, 0.5);
+      border-color: rgba(255, 255, 255, 0.55);
     }
 
-    /* Дэлгэц */
-    .screen {
+    .display-zone {
+      flex: 1;
+      min-height: 88px;
+      padding: clamp(14px, 2.5dvh, 22px) clamp(16px, 4vw, 24px);
+      border-radius: clamp(22px, 4vw, 30px);
       background: rgba(0, 0, 0, 0.24);
-      border: 1px solid rgba(255, 255, 255, 0.14);
-      border-radius: 24px;
-      padding: 18px 20px;
-      margin-bottom: 14px;
-      min-height: 118px;
+      backdrop-filter: blur(calc(var(--blur-amount) * 0.85)) saturate(160%);
+      -webkit-backdrop-filter: blur(calc(var(--blur-amount) * 0.85)) saturate(160%);
+      border: 1px solid rgba(255, 255, 255, 0.16);
+      box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.22), inset 0 4px 16px rgba(0, 0, 0, 0.25);
       display: flex;
       flex-direction: column;
       justify-content: flex-end;
       text-align: right;
-      box-shadow: inset 0 2px 10px rgba(0, 0, 0, 0.25);
+      overflow: hidden;
+      cursor: pointer;
     }
 
-    .expr-line {
+    .expr-text {
       font-family: var(--font-mono);
-      font-size: 13px;
+      font-size: clamp(13px, 2.2dvh, 16px);
       color: var(--text-sub);
       min-height: 20px;
       margin-bottom: 6px;
       word-break: break-all;
     }
 
-    .main-num {
+    .result-text {
       font-family: var(--font-mono);
-      font-size: 38px;
+      font-size: clamp(32px, 7.5dvh, 58px);
       font-weight: 600;
+      line-height: 1.08;
       letter-spacing: -0.03em;
-      line-height: 1.1;
       color: #ffffff;
-      text-shadow: 0 2px 16px rgba(0, 0, 0, 0.35);
+      text-shadow: 0 4px 20px rgba(0, 0, 0, 0.35);
       word-break: break-all;
-      transition: font-size 0.15s ease;
+      transition: font-size 0.14s ease;
     }
 
-    /* Шинжлэх ухааны горим */
-    .sci-panel {
+    .bottom-controls {
+      display: flex;
+      flex-direction: column;
+      gap: clamp(6px, 1.2dvh, 10px);
+      flex-shrink: 0;
+    }
+
+    .sci-tray {
       display: grid;
       grid-template-columns: repeat(5, 1fr);
-      gap: 7px;
+      gap: clamp(6px, 1vw, 8px);
       max-height: 0;
       opacity: 0;
       overflow: hidden;
-      margin-bottom: 0;
-      transition: all 0.32s cubic-bezier(0.22, 1, 0.36, 1);
+      transition: max-height 0.28s cubic-bezier(0.22, 1, 0.36, 1), opacity 0.22s ease;
     }
 
-    .sci-panel.open {
-      max-height: 105px;
+    .sci-tray.open {
+      max-height: 100px;
       opacity: 1;
-      margin-bottom: 12px;
     }
 
-    .sci-key {
-      background: rgba(255, 255, 255, 0.1);
-      border: 1px solid rgba(255, 255, 255, 0.18);
-      color: #fff;
+    .sci-btn {
+      height: clamp(34px, 5dvh, 42px);
       border-radius: 14px;
-      padding: 8px 4px;
+      background: var(--glass-bg);
+      backdrop-filter: blur(var(--blur-amount));
+      -webkit-backdrop-filter: blur(var(--blur-amount));
+      border: 1px solid var(--glass-border);
+      box-shadow: inset 0 1px 0 var(--glass-shine);
+      color: #fff;
       font-family: var(--font-mono);
-      font-size: 12px;
-      cursor: pointer;
-      transition: 0.15s;
-    }
-
-    .sci-key:hover {
-      background: rgba(255, 255, 255, 0.22);
-    }
-
-    /* Товчлуурын тор */
-    .grid-keys {
-      display: grid;
-      grid-template-columns: repeat(4, 1fr);
-      gap: 11px;
-    }
-
-    .g-btn {
-      position: relative;
-      height: 62px;
-      border-radius: 20px;
-      border: 1px solid rgba(255, 255, 255, 0.2);
-      background: var(--btn-bg);
-      color: var(--text-main);
-      font-family: var(--font-mono);
-      font-size: 21px;
+      font-size: clamp(12px, 2dvh, 14px);
       font-weight: 500;
       cursor: pointer;
-      display: flex;
-      justify-content: center;
-      align-items: center;
-      box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.35), 0 6px 16px rgba(0, 0, 0, 0.18);
-      transition: transform 0.08s ease, background 0.16s ease, box-shadow 0.16s ease;
     }
 
-    .g-btn:hover {
-      background: var(--btn-hover);
-      border-color: rgba(255, 255, 255, 0.35);
-    }
-
-    .g-btn:active {
-      transform: scale(0.93);
+    .sci-btn:active {
+      transform: scale(0.94);
       background: var(--btn-active);
     }
 
-    .g-btn.op {
-      background: var(--op-bg);
-      border-color: rgba(255, 204, 102, 0.35);
-      color: var(--op-text);
-      font-size: 23px;
+    .keypad-grid {
+      display: grid;
+      grid-template-columns: repeat(4, 1fr);
+      gap: clamp(7px, 1.3dvh, 11px);
     }
 
-    .g-btn.op:hover {
-      background: rgba(255, 159, 10, 0.34);
+    .pad-btn {
+      position: relative;
+      height: clamp(48px, 8.8dvh, 78px);
+      border-radius: clamp(16px, 2.8dvh, 23px);
+      background: var(--btn-bg);
+      backdrop-filter: blur(var(--blur-amount)) saturate(180%);
+      -webkit-backdrop-filter: blur(var(--blur-amount)) saturate(180%);
+      border: 1px solid var(--glass-border);
+      box-shadow:
+        inset 0 1.5px 1px var(--glass-shine),
+        0 8px 20px rgba(0, 0, 0, 0.22);
+      color: var(--text-main);
+      font-family: var(--font-mono);
+      font-size: clamp(20px, 3.6dvh, 28px);
+      font-weight: 500;
+      display: flex;
+      justify-content: center;
+      align-items: center;
+      cursor: pointer;
+      overflow: hidden;
+      transition: transform 0.07s ease, background 0.14s ease;
     }
 
-    .g-btn.ac {
-      background: var(--danger-bg);
-      border-color: rgba(255, 138, 128, 0.32);
-      color: var(--danger-text);
-      font-size: 17px;
-      font-weight: 600;
+    .pad-btn:active {
+      transform: scale(0.92);
+      background: var(--btn-active);
     }
 
-    .g-btn.ac:hover {
-      background: rgba(255, 69, 58, 0.32);
-    }
-
-    .g-btn.eq {
-      background: linear-gradient(135deg, rgba(56, 189, 248, 0.75), rgba(168, 85, 247, 0.75));
-      border: 1px solid rgba(255, 255, 255, 0.45);
-      color: #ffffff;
-      font-size: 25px;
-      font-weight: 600;
-      box-shadow: 0 10px 26px rgba(99, 102, 241, 0.42), inset 0 1px 1px rgba(255, 255, 255, 0.6);
-    }
-
-    .g-btn.eq:hover {
-      filter: brightness(1.1);
-    }
-
-    /* Гу panel: Тохиргоо & Түүх */
-    .drawer {
+    .ripple-dot {
       position: absolute;
+      width: 24px;
+      height: 24px;
+      border-radius: 50%;
+      background: rgba(255, 255, 255, 0.38);
+      transform: translate(-50%, -50%) scale(0.2);
+      animation: rippleAnim 0.42s ease-out forwards;
+      pointer-events: none;
+    }
+
+    @keyframes rippleAnim {
+      to {
+        transform: translate(-50%, -50%) scale(4.2);
+        opacity: 0;
+      }
+    }
+
+    .pad-btn.op {
+      background: var(--op-bg);
+      border-color: var(--op-border);
+      color: var(--op-text);
+      font-size: clamp(22px, 3.9dvh, 30px);
+    }
+
+    .pad-btn.ac {
+      background: var(--danger-bg);
+      border-color: var(--danger-border);
+      color: var(--danger-text);
+      font-size: clamp(16px, 3dvh, 22px);
+      font-weight: 600;
+    }
+
+    .pad-btn.eq {
+      background: var(--accent-grad);
+      border-color: rgba(255, 255, 255, 0.48);
+      box-shadow:
+        inset 0 1.5px 1px rgba(255, 255, 255, 0.65),
+        0 10px 26px rgba(99, 102, 241, 0.45);
+      color: #ffffff;
+      font-size: clamp(24px, 4.2dvh, 32px);
+      font-weight: 600;
+    }
+
+    .sheet-overlay {
+      position: fixed;
       inset: 0;
-      background: var(--glass-bg-strong);
-      backdrop-filter: blur(36px) saturate(180%);
-      -webkit-backdrop-filter: blur(36px) saturate(180%);
-      padding: 22px;
+      z-index: 30;
+      background: var(--glass-panel);
+      backdrop-filter: blur(38px) saturate(180%);
+      -webkit-backdrop-filter: blur(38px) saturate(180%);
+      padding-top: max(14px, env(safe-area-inset-top));
+      padding-bottom: max(20px, env(safe-area-inset-bottom));
+      padding-left: 18px;
+      padding-right: 18px;
       display: flex;
       flex-direction: column;
-      transform: translateY(102%);
-      transition: transform 0.34s cubic-bezier(0.22, 1, 0.36, 1);
-      z-index: 20;
+      transform: translateY(100%);
+      transition: transform 0.32s cubic-bezier(0.22, 1, 0.36, 1);
       overflow-y: auto;
     }
 
-    .drawer.open {
+    .sheet-overlay.open {
       transform: translateY(0);
     }
 
-    .drawer-top {
+    .drag-handle {
+      width: 42px;
+      height: 4px;
+      border-radius: 999px;
+      background: rgba(255, 255, 255, 0.28);
+      margin: 0 auto 10px;
+      flex-shrink: 0;
+    }
+
+    .sheet-head {
       display: flex;
       justify-content: space-between;
       align-items: center;
       padding-bottom: 14px;
       margin-bottom: 16px;
       border-bottom: 1px solid rgba(255, 255, 255, 0.14);
+      flex-shrink: 0;
     }
 
-    .drawer-title {
-      font-size: 16px;
+    .sheet-title {
+      font-size: 18px;
       font-weight: 600;
     }
 
-    .setting-group {
-      background: rgba(255, 255, 255, 0.07);
-      border: 1px solid rgba(255, 255, 255, 0.12);
-      border-radius: 20px;
-      padding: 14px;
-      margin-bottom: 14px;
+    .card-box {
+      background: rgba(255, 255, 255, 0.08);
+      border: 1px solid rgba(255, 255, 255, 0.14);
+      border-radius: 22px;
+      padding: 15px;
+      margin-bottom: 12px;
     }
 
-    .setting-label {
+    .card-label {
       display: flex;
       justify-content: space-between;
       font-size: 13px;
-      font-weight: 500;
       color: var(--text-sub);
       margin-bottom: 10px;
     }
 
-    .setting-label span:last-child {
+    .card-label span:last-child {
       color: #fff;
       font-family: var(--font-mono);
     }
 
-    input[type="range"].glass-slider {
+    input[type="range"].range-ui {
       width: 100%;
       accent-color: #38bdf8;
-      cursor: pointer;
       height: 6px;
-      border-radius: 999px;
+      cursor: pointer;
     }
 
-    .preset-grid {
+    .wp-grid {
       display: grid;
-      grid-template-columns: repeat(4, 1fr);
-      gap: 8px;
-      margin-bottom: 10px;
+      grid-template-columns: repeat(auto-fit, minmax(68px, 1fr));
+      gap: 9px;
+      margin-bottom: 12px;
     }
 
-    .preset-thumb {
-      height: 54px;
-      border-radius: 12px;
+    .wp-item {
+      height: 60px;
+      border-radius: 14px;
       background-size: cover;
       background-position: center;
       border: 2px solid transparent;
       cursor: pointer;
-      transition: all 0.2s ease;
     }
 
-    .preset-thumb:hover {
-      transform: scale(1.04);
-    }
-
-    .preset-thumb.active {
+    .wp-item.active {
       border-color: #ffffff;
       box-shadow: 0 0 14px rgba(255, 255, 255, 0.45);
     }
 
-    .upload-btn {
+    .pick-file-btn {
       width: 100%;
-      padding: 11px;
-      border-radius: 14px;
+      padding: 12px;
+      border-radius: 15px;
       border: 1px dashed rgba(255, 255, 255, 0.35);
-      background: rgba(255, 255, 255, 0.08);
+      background: rgba(255, 255, 255, 0.09);
       color: #fff;
       font-size: 13px;
       font-weight: 500;
-      cursor: pointer;
-      transition: 0.2s;
       display: flex;
-      align-items: center;
       justify-content: center;
-      gap: 8px;
+      align-items: center;
+      cursor: pointer;
     }
 
-    .upload-btn:hover {
-      background: rgba(255, 255, 255, 0.16);
-    }
-
-    .toggle-row {
+    .switch-line {
       display: flex;
       justify-content: space-between;
       align-items: center;
-      font-size: 13px;
-      padding: 4px 0;
+      font-size: 14px;
     }
 
-    .ios-switch {
+    .ios-toggle {
       appearance: none;
-      width: 44px;
-      height: 24px;
-      background: rgba(255, 255, 255, 0.2);
+      width: 46px;
+      height: 26px;
+      background: rgba(255, 255, 255, 0.22);
       border-radius: 999px;
       position: relative;
       cursor: pointer;
       transition: 0.25s;
     }
 
-    .ios-switch:checked {
+    .ios-toggle:checked {
       background: #34c759;
     }
 
-    .ios-switch::after {
+    .ios-toggle::after {
       content: '';
       position: absolute;
-      width: 20px;
-      height: 20px;
+      width: 22px;
+      height: 22px;
       border-radius: 50%;
       background: #fff;
       top: 2px;
       left: 2px;
       transition: 0.25s;
-      box-shadow: 0 2px 6px rgba(0, 0, 0, 0.3);
     }
 
-    .ios-switch:checked::after {
+    .ios-toggle:checked::after {
       transform: translateX(20px);
     }
 
-    .history-items {
+    .history-scroll {
       display: flex;
       flex-direction: column;
-      gap: 9px;
+      gap: 10px;
       overflow-y: auto;
       flex: 1;
     }
 
-    .h-card {
-      background: rgba(255, 255, 255, 0.07);
-      border: 1px solid rgba(255, 255, 255, 0.12);
-      border-radius: 16px;
-      padding: 11px 14px;
+    .hist-row {
+      background: rgba(255, 255, 255, 0.08);
+      border: 1px solid rgba(255, 255, 255, 0.13);
+      border-radius: 18px;
+      padding: 12px 16px;
       text-align: right;
       cursor: pointer;
-      transition: 0.15s;
     }
 
-    .h-card:hover {
-      background: rgba(255, 255, 255, 0.15);
-      border-color: rgba(255, 255, 255, 0.3);
-    }
-
-    .h-card .exp {
+    .hist-exp {
       font-family: var(--font-mono);
       font-size: 12px;
       color: var(--text-sub);
     }
 
-    .h-card .res {
+    .hist-res {
       font-family: var(--font-mono);
-      font-size: 18px;
+      font-size: 20px;
       font-weight: 600;
-      color: #fff;
       margin-top: 2px;
     }
 
-    .empty-msg {
+    .empty-state {
       text-align: center;
       color: var(--text-sub);
-      font-size: 13px;
-      margin-top: 38%;
+      font-size: 14px;
+      margin-top: 40%;
+    }
+
+    @media (min-width: 600px) and (orientation: portrait) {
+      .bottom-controls,
+      .left-panel {
+        max-width: min(640px, 88vw);
+        width: 100%;
+        margin-left: auto;
+        margin-right: auto;
+      }
+    }
+
+    @media (orientation: landscape) and (max-height: 540px) {
+      .app-viewport {
+        flex-direction: row;
+        align-items: stretch;
+        gap: 14px;
+      }
+
+      .left-panel {
+        flex: 0.92;
+        max-width: none;
+        margin: 0;
+        display: flex;
+        flex-direction: column;
+        gap: 10px;
+      }
+
+      .top-nav {
+        position: static;
+        width: 100%;
+        max-width: none;
+        flex-wrap: wrap;
+        gap: 6px;
+      }
+
+      .brand-badge {
+        padding: 5px 11px;
+        font-size: 12px;
+      }
+
+      .nav-pill {
+        padding: 5px 10px;
+        font-size: 11px;
+      }
+
+      .display-zone {
+        flex: 1;
+        height: auto;
+        max-width: none;
+        margin: 0;
+        padding: 14px 18px;
+      }
+
+      .bottom-controls {
+        flex: 1.08;
+        max-width: none;
+        margin: 0;
+        justify-content: center;
+        gap: 6px;
+      }
+
+      .pad-btn {
+        height: clamp(38px, 13.5dvh, 52px);
+        border-radius: 16px;
+        font-size: clamp(16px, 4.2dvh, 21px);
+      }
+
+      .sci-btn {
+        height: clamp(28px, 8.5dvh, 34px);
+        font-size: 11px;
+      }
     }
   </style>
 </head>
@@ -522,332 +627,412 @@
   <div class="wallpaper-dim"></div>
   <div class="orb orb-1" id="orb1"></div>
   <div class="orb orb-2" id="orb2"></div>
+  <div class="toast-msg" id="toastMsg">Хуулагдлаа</div>
 
-  <div class="calc-shell" id="calcShell">
-    <div class="header">
-      <div class="pill-tag">
-        <span class="pill-dot"></span>
-        <span>OFFLINE GLASS</span>
+  <div class="app-viewport">
+    <div class="left-panel">
+      <div class="top-nav">
+        <div class="brand-badge">
+          <span class="brand-dot"></span>
+          <span>Ray</span>
+        </div>
+        <div class="nav-actions">
+          <button class="nav-pill" id="sciBtn">ƒ(x)</button>
+          <button class="nav-pill" id="histBtn">Түүх</button>
+          <button class="nav-pill" id="setBtn">⚙ Тохиргоо</button>
+        </div>
       </div>
-      <div class="header-btns">
-        <button class="glass-chip" id="sciBtn">ƒ(x)</button>
-        <button class="glass-chip" id="histBtn">Түүх</button>
-        <button class="glass-chip" id="setBtn">⚙ Тохиргоо</button>
+
+      <div class="display-zone" onclick="copyCurrentResult()">
+        <div class="expr-text" id="exprText"></div>
+        <div class="result-text" id="resultText">0</div>
       </div>
     </div>
 
-    <div class="screen">
-      <div class="expr-line" id="exprLine"></div>
-      <div class="main-num" id="mainNum">0</div>
-    </div>
-
-    <div class="sci-panel" id="sciPanel">
-      <button class="sci-key" onclick="addFn('sin(')">sin</button>
-      <button class="sci-key" onclick="addFn('cos(')">cos</button>
-      <button class="sci-key" onclick="addFn('tan(')">tan</button>
-      <button class="sci-key" onclick="addFn('√(')">√</button>
-      <button class="sci-key" onclick="addVal('^')">xʸ</button>
-      <button class="sci-key" onclick="addVal('(')">(</button>
-      <button class="sci-key" onclick="addVal(')')">)</button>
-      <button class="sci-key" onclick="addVal('π')">π</button>
-      <button class="sci-key" onclick="addVal('e')">e</button>
-      <button class="sci-key" onclick="addFn('log(')">log</button>
-    </div>
-
-    <div class="grid-keys">
-      <button class="g-btn ac" onclick="resetCalc()">AC</button>
-      <button class="g-btn op" onclick="delLast()">⌫</button>
-      <button class="g-btn op" onclick="addVal('%')">%</button>
-      <button class="g-btn op" onclick="addVal('÷')">÷</button>
-
-      <button class="g-btn" onclick="addVal('7')">7</button>
-      <button class="g-btn" onclick="addVal('8')">8</button>
-      <button class="g-btn" onclick="addVal('9')">9</button>
-      <button class="g-btn op" onclick="addVal('×')">×</button>
-
-      <button class="g-btn" onclick="addVal('4')">4</button>
-      <button class="g-btn" onclick="addVal('5')">5</button>
-      <button class="g-btn" onclick="addVal('6')">6</button>
-      <button class="g-btn op" onclick="addVal('-')">−</button>
-
-      <button class="g-btn" onclick="addVal('1')">1</button>
-      <button class="g-btn" onclick="addVal('2')">2</button>
-      <button class="g-btn" onclick="addVal('3')">3</button>
-      <button class="g-btn op" onclick="addVal('+')">+</button>
-
-      <button class="g-btn" onclick="flipSign()">±</button>
-      <button class="g-btn" onclick="addVal('0')">0</button>
-      <button class="g-btn" onclick="addVal('.')">.</button>
-      <button class="g-btn eq" onclick="solveCalc()">=</button>
-    </div>
-
-    <!-- Шилэн тохиргооны цэс -->
-    <div class="drawer" id="settingsDrawer">
-      <div class="drawer-top">
-        <span class="drawer-title">Шилэн тохиргоо</span>
-        <button class="glass-chip" onclick="closeDrawers()">✕ Хаах</button>
+    <div class="bottom-controls">
+      <div class="sci-tray" id="sciTray">
+        <button class="sci-btn" onclick="addFn('sin(')">sin</button>
+        <button class="sci-btn" onclick="addFn('cos(')">cos</button>
+        <button class="sci-btn" onclick="addFn('tan(')">tan</button>
+        <button class="sci-btn" onclick="addFn('√(')">√</button>
+        <button class="sci-btn" onclick="addVal('^')">xʸ</button>
+        <button class="sci-btn" onclick="addVal('(')">(</button>
+        <button class="sci-btn" onclick="addVal(')')">)</button>
+        <button class="sci-btn" onclick="addVal('π')">π</button>
+        <button class="sci-btn" onclick="addVal('e')">e</button>
+        <button class="sci-btn" onclick="addFn('log(')">log</button>
       </div>
 
-      <div class="setting-group">
-        <div class="setting-label">
-          <span>Офлайн ханын зураг</span>
-          <span>Built-in + Custom</span>
-        </div>
-        <div class="preset-grid" id="presetGrid"></div>
-        <label class="upload-btn" for="customBgInput">
-          <span>Өөрийн зураг сонгох (Офлайн)</span>
-        </label>
-        <input type="file" id="customBgInput" accept="image/*" style="display:none" />
-      </div>
+      <div class="keypad-grid">
+        <button class="pad-btn ac" onclick="resetCalc()">AC</button>
+        <button class="pad-btn op" onclick="delLast()">⌫</button>
+        <button class="pad-btn op" onclick="addVal('%')">%</button>
+        <button class="pad-btn op" onclick="addVal('÷')">÷</button>
 
-      <div class="setting-group">
-        <div class="setting-label">
-          <span>Шилний бүдэгрүүлэлт (Blur)</span>
-          <span id="blurVal">28px</span>
-        </div>
-        <input type="range" class="glass-slider" id="blurSlider" min="8" max="55" value="28" />
-      </div>
+        <button class="pad-btn" onclick="addVal('7')">7</button>
+        <button class="pad-btn" onclick="addVal('8')">8</button>
+        <button class="pad-btn" onclick="addVal('9')">9</button>
+        <button class="pad-btn op" onclick="addVal('×')">×</button>
 
-      <div class="setting-group">
-        <div class="setting-label">
-          <span>Шилний тунгалаг байдал</span>
-          <span id="alphaVal">12%</span>
-        </div>
-        <input type="range" class="glass-slider" id="alphaSlider" min="4" max="32" value="12" />
-      </div>
+        <button class="pad-btn" onclick="addVal('4')">4</button>
+        <button class="pad-btn" onclick="addVal('5')">5</button>
+        <button class="pad-btn" onclick="addVal('6')">6</button>
+        <button class="pad-btn op" onclick="addVal('-')">−</button>
 
-      <div class="setting-group">
-        <div class="setting-label">
-          <span>Арын гэрэл харанхуйлалт</span>
-          <span id="dimVal">20%</span>
-        </div>
-        <input type="range" class="glass-slider" id="dimSlider" min="0" max="65" value="20" />
-      </div>
+        <button class="pad-btn" onclick="addVal('1')">1</button>
+        <button class="pad-btn" onclick="addVal('2')">2</button>
+        <button class="pad-btn" onclick="addVal('3')">3</button>
+        <button class="pad-btn op" onclick="addVal('+')">+</button>
 
-      <div class="setting-group">
-        <div class="toggle-row">
-          <span>Хөвөгч гэрлийн орбууд (Orbs)</span>
-          <input type="checkbox" class="ios-switch" id="orbToggle" checked />
-        </div>
-      </div>
-    </div>
-
-    <!-- Түүхийн цэс -->
-    <div class="drawer" id="historyDrawer">
-      <div class="drawer-top">
-        <span class="drawer-title">Тооцооллын түүх</span>
-        <div>
-          <button class="glass-chip" onclick="wipeHistory()" style="margin-right:6px;">Цэвэрлэх</button>
-          <button class="glass-chip" onclick="closeDrawers()">✕</button>
-        </div>
-      </div>
-      <div class="history-items" id="historyItems">
-        <div class="empty-msg">Одоогоор түүх хоосон байна</div>
+        <button class="pad-btn" onclick="flipSign()">±</button>
+        <button class="pad-btn" onclick="addVal('0')">0</button>
+        <button class="pad-btn" onclick="addVal('.')">.</button>
+        <button class="pad-btn eq" onclick="solveCalc()">=</button>
       </div>
     </div>
   </div>
 
+  <div class="sheet-overlay" id="settingsSheet">
+    <div class="drag-handle"></div>
+    <div class="sheet-head">
+      <span class="sheet-title">Шилэн тохиргоо</span>
+      <button class="nav-pill" onclick="closeSheets()">✕ Хаах</button>
+    </div>
+
+    <div class="card-box">
+      <div class="card-label">
+        <span>Офлайн ханын зураг</span>
+        <span>4 Preset + Gallery</span>
+      </div>
+      <div class="wp-grid" id="wpGrid"></div>
+      <label class="pick-file-btn" for="filePick">
+        <span>Утаснаас зураг сонгох</span>
+      </label>
+      <input type="file" id="filePick" accept="image/*" style="display:none" />
+    </div>
+
+    <div class="card-box">
+      <div class="card-label">
+        <span>Шилний бүдэгрүүлэлт (Blur)</span>
+        <span id="blurLbl">28px</span>
+      </div>
+      <input type="range" class="range-ui" id="blurRange" min="8" max="55" value="28" />
+    </div>
+
+    <div class="card-box">
+      <div class="card-label">
+        <span>Шилний тунгалаг байдал</span>
+        <span id="alphaLbl">11%</span>
+      </div>
+      <input type="range" class="range-ui" id="alphaRange" min="5" max="32" value="11" />
+    </div>
+
+    <div class="card-box">
+      <div class="card-label">
+        <span>Арын гэрэл харанхуйлалт</span>
+        <span id="dimLbl">24%</span>
+      </div>
+      <input type="range" class="range-ui" id="dimRange" min="0" max="65" value="24" />
+    </div>
+
+    <div class="card-box">
+      <div class="switch-line">
+        <span>Haptic чичиргээ (Vibration)</span>
+        <input type="checkbox" class="ios-toggle" id="hapticCheck" checked />
+      </div>
+    </div>
+
+    <div class="card-box">
+      <div class="switch-line">
+        <span>Хөвөгч гэрлийн орбууд</span>
+        <input type="checkbox" class="ios-toggle" id="orbCheck" checked />
+      </div>
+    </div>
+  </div>
+
+  <div class="sheet-overlay" id="historySheet">
+    <div class="drag-handle"></div>
+    <div class="sheet-head">
+      <span class="sheet-title">Тооцооллын түүх</span>
+      <div style="display:flex; gap:8px;">
+        <button class="nav-pill" onclick="clearHist()">Цэвэрлэх</button>
+        <button class="nav-pill" onclick="closeSheets()">✕</button>
+      </div>
+    </div>
+    <div class="history-scroll" id="historyScroll">
+      <div class="empty-state">Одоогоор түүх хоосон байна</div>
+    </div>
+  </div>
+
   <script>
-    // Офлайн орчинд шууд үүсэх 4 өөр уран сайхны ханын зураг (Data URL)
-    function makeOfflineWallpaper(c1, c2, c3, glowColor) {
-      const canvas = document.createElement('canvas');
-      canvas.width = 900;
-      canvas.height = 1400;
-      const ctx = canvas.getContext('2d');
+    function createOfflineWallpaper(c1, c2, c3, glow) {
+      const c = document.createElement('canvas');
+      c.width = 900;
+      c.height = 1600;
+      const ctx = c.getContext('2d');
+      const g = ctx.createLinearGradient(0, 0, c.width, c.height);
+      g.addColorStop(0, c1);
+      g.addColorStop(0.55, c2);
+      g.addColorStop(1, c3);
+      ctx.fillStyle = g;
+      ctx.fillRect(0, 0, c.width, c.height);
 
-      const grad = ctx.createLinearGradient(0, 0, canvas.width, canvas.height);
-      grad.addColorStop(0, c1);
-      grad.addColorStop(0.55, c2);
-      grad.addColorStop(1, c3);
-      ctx.fillStyle = grad;
-      ctx.fillRect(0, 0, canvas.width, canvas.height);
-
-      // Зөөлөн долгион, гэрлийн толбууд
-      const blobs = [
-        { x: 200, y: 280, r: 340, col: glowColor },
-        { x: 700, y: 560, r: 390, col: 'rgba(255,255,255,0.14)' },
-        { x: 350, y: 1080, r: 420, col: glowColor }
-      ];
-      blobs.forEach(b => {
-        const g = ctx.createRadialGradient(b.x, b.y, 20, b.x, b.y, b.r);
-        g.addColorStop(0, b.col);
-        g.addColorStop(1, 'rgba(0,0,0,0)');
-        ctx.fillStyle = g;
+      [
+        { x: 220, y: 300, r: 360, col: glow },
+        { x: 680, y: 740, r: 420, col: 'rgba(255,255,255,0.13)' },
+        { x: 340, y: 1280, r: 440, col: glow }
+      ].forEach(b => {
+        const rg = ctx.createRadialGradient(b.x, b.y, 20, b.x, b.y, b.r);
+        rg.addColorStop(0, b.col);
+        rg.addColorStop(1, 'rgba(0,0,0,0)');
+        ctx.fillStyle = rg;
         ctx.beginPath();
         ctx.arc(b.x, b.y, b.r, 0, Math.PI * 2);
         ctx.fill();
       });
 
-      return canvas.toDataURL('image/jpeg', 0.85);
+      return c.toDataURL('image/jpeg', 0.85);
     }
 
-    const offlineWallpapers = [
-      makeOfflineWallpaper('#0f172a', '#312e81', '#0284c7', 'rgba(56, 189, 248, 0.35)'),
-      makeOfflineWallpaper('#1e1b4b', '#701a75', '#db2777', 'rgba(244, 114, 182, 0.32)'),
-      makeOfflineWallpaper('#042f2e', '#0f766e', '#1d4ed8', 'rgba(45, 212, 191, 0.32)'),
-      makeOfflineWallpaper('#271208', '#9a3412', '#4c1d95', 'rgba(251, 146, 60, 0.34)')
+    const presets = [
+      createOfflineWallpaper('#0b132b', '#1c2541', '#0ea5e9', 'rgba(56, 189, 248, 0.34)'),
+      createOfflineWallpaper('#1e1b4b', '#6b21a8', '#ec4899', 'rgba(244, 114, 182, 0.32)'),
+      createOfflineWallpaper('#042f2e', '#0f766e', '#2563eb', 'rgba(45, 212, 191, 0.32)'),
+      createOfflineWallpaper('#271208', '#9a3412', '#5b21b6', 'rgba(251, 146, 60, 0.34)')
     ];
 
-    const exprLine = document.getElementById('exprLine');
-    const mainNum = document.getElementById('mainNum');
-    const sciPanel = document.getElementById('sciPanel');
+    const exprText = document.getElementById('exprText');
+    const resultText = document.getElementById('resultText');
+    const sciTray = document.getElementById('sciTray');
     const sciBtn = document.getElementById('sciBtn');
     const histBtn = document.getElementById('histBtn');
     const setBtn = document.getElementById('setBtn');
-    const settingsDrawer = document.getElementById('settingsDrawer');
-    const historyDrawer = document.getElementById('historyDrawer');
-    const historyItems = document.getElementById('historyItems');
-    const presetGrid = document.getElementById('presetGrid');
+    const settingsSheet = document.getElementById('settingsSheet');
+    const historySheet = document.getElementById('historySheet');
+    const historyScroll = document.getElementById('historyScroll');
+    const wpGrid = document.getElementById('wpGrid');
+    const toastMsg = document.getElementById('toastMsg');
 
     const wallpaperLayer = document.getElementById('wallpaperLayer');
-    const customBgInput = document.getElementById('customBgInput');
-    const blurSlider = document.getElementById('blurSlider');
-    const alphaSlider = document.getElementById('alphaSlider');
-    const dimSlider = document.getElementById('dimSlider');
-    const orbToggle = document.getElementById('orbToggle');
+    const filePick = document.getElementById('filePick');
+    const blurRange = document.getElementById('blurRange');
+    const alphaRange = document.getElementById('alphaRange');
+    const dimRange = document.getElementById('dimRange');
+    const hapticCheck = document.getElementById('hapticCheck');
+    const orbCheck = document.getElementById('orbCheck');
     const orb1 = document.getElementById('orb1');
     const orb2 = document.getElementById('orb2');
 
     let expr = '';
     let finished = false;
-    let logs = [];
+    let hist = [];
 
-    // Preset жижиг зургуудыг үүсгэх
-    offlineWallpapers.forEach((url, idx) => {
-      const thumb = document.createElement('div');
-      thumb.className = 'preset-thumb' + (idx === 0 ? ' active' : '');
-      thumb.style.backgroundImage = `url('${url}')`;
-      thumb.onclick = () => {
-        document.querySelectorAll('.preset-thumb').forEach(t => t.classList.remove('active'));
-        thumb.classList.add('active');
-        applyWallpaper(url);
-      };
-      presetGrid.appendChild(thumb);
-    });
-
-    function applyWallpaper(url) {
-      wallpaperLayer.style.backgroundImage = `url('${url}')`;
-      try { localStorage.setItem('glass_calc_wp', url); } catch (e) {}
+    function showToast(text) {
+      toastMsg.textContent = text;
+      toastMsg.classList.add('show');
+      clearTimeout(window._toastTimer);
+      window._toastTimer = setTimeout(() => toastMsg.classList.remove('show'), 1300);
     }
 
-    function saveSettings() {
+    function triggerHaptic(ms = 10) {
+      if (hapticCheck.checked && navigator.vibrate) {
+        try { navigator.vibrate(ms); } catch (e) {}
+      }
+    }
+
+    document.querySelectorAll('.pad-btn, .sci-btn').forEach(btn => {
+      btn.addEventListener('pointerdown', (e) => {
+        triggerHaptic(btn.classList.contains('eq') ? 18 : 9);
+        const rect = btn.getBoundingClientRect();
+        const dot = document.createElement('span');
+        dot.className = 'ripple-dot';
+        dot.style.left = (e.clientX - rect.left) + 'px';
+        dot.style.top = (e.clientY - rect.top) + 'px';
+        btn.appendChild(dot);
+        setTimeout(() => dot.remove(), 440);
+      });
+    });
+
+    [settingsSheet, historySheet].forEach(sheet => {
+      let startY = 0;
+      let deltaY = 0;
+      sheet.addEventListener('touchstart', (e) => {
+        if (sheet.scrollTop <= 2) {
+          startY = e.touches[0].clientY;
+          deltaY = 0;
+        } else {
+          startY = 0;
+        }
+      }, { passive: true });
+
+      sheet.addEventListener('touchmove', (e) => {
+        if (!startY) return;
+        deltaY = e.touches[0].clientY - startY;
+        if (deltaY > 0) {
+          sheet.style.transition = 'none';
+          sheet.style.transform = `translateY(${deltaY}px)`;
+        }
+      }, { passive: true });
+
+      sheet.addEventListener('touchend', () => {
+        if (!startY) return;
+        sheet.style.transition = '';
+        sheet.style.transform = '';
+        if (deltaY > 110) {
+          closeSheets();
+        }
+        startY = 0;
+        deltaY = 0;
+      });
+    });
+
+    function copyCurrentResult() {
+      const val = resultText.textContent.trim();
+      if (!val || val === 'Error') return;
+      if (navigator.clipboard && navigator.clipboard.writeText) {
+        navigator.clipboard.writeText(val).catch(() => {});
+      }
+      triggerHaptic(12);
+      showToast('Хуулагдлаа');
+    }
+
+    presets.forEach((url, i) => {
+      const box = document.createElement('div');
+      box.className = 'wp-item' + (i === 0 ? ' active' : '');
+      box.style.backgroundImage = `url('${url}')`;
+      box.onclick = () => {
+        document.querySelectorAll('.wp-item').forEach(x => x.classList.remove('active'));
+        box.classList.add('active');
+        setWp(url);
+      };
+      wpGrid.appendChild(box);
+    });
+
+    function setWp(url) {
+      wallpaperLayer.style.backgroundImage = `url('${url}')`;
+      try { localStorage.setItem('gc_wp', url); } catch (e) {}
+    }
+
+    function persistCfg() {
       try {
-        localStorage.setItem('glass_calc_cfg', JSON.stringify({
-          blur: blurSlider.value,
-          alpha: alphaSlider.value,
-          dim: dimSlider.value,
-          orbs: orbToggle.checked
+        localStorage.setItem('gc_cfg', JSON.stringify({
+          blur: blurRange.value,
+          alpha: alphaRange.value,
+          dim: dimRange.value,
+          haptic: hapticCheck.checked,
+          orbs: orbCheck.checked
         }));
       } catch (e) {}
     }
 
-    function loadSavedState() {
+    function restoreState() {
       try {
-        const savedWp = localStorage.getItem('glass_calc_wp');
-        wallpaperLayer.style.backgroundImage = `url('${savedWp || offlineWallpapers[0]}')`;
+        const wp = localStorage.getItem('gc_wp');
+        wallpaperLayer.style.backgroundImage = `url('${wp || presets[0]}')`;
 
-        const cfgRaw = localStorage.getItem('glass_calc_cfg');
-        if (cfgRaw) {
-          const cfg = JSON.parse(cfgRaw);
-          if (cfg.blur) {
-            blurSlider.value = cfg.blur;
-            document.documentElement.style.setProperty('--blur-amount', cfg.blur + 'px');
-            document.getElementById('blurVal').textContent = cfg.blur + 'px';
+        const raw = localStorage.getItem('gc_cfg');
+        if (raw) {
+          const c = JSON.parse(raw);
+          if (c.blur) {
+            blurRange.value = c.blur;
+            document.documentElement.style.setProperty('--blur-amount', c.blur + 'px');
+            document.getElementById('blurLbl').textContent = c.blur + 'px';
           }
-          if (cfg.alpha) {
-            alphaSlider.value = cfg.alpha;
-            document.documentElement.style.setProperty('--glass-bg', `rgba(255, 255, 255, ${(cfg.alpha / 100).toFixed(2)})`);
-            document.getElementById('alphaVal').textContent = cfg.alpha + '%';
+          if (c.alpha) {
+            alphaRange.value = c.alpha;
+            document.documentElement.style.setProperty('--glass-bg', `rgba(255, 255, 255, ${(c.alpha / 100).toFixed(2)})`);
+            document.getElementById('alphaLbl').textContent = c.alpha + '%';
           }
-          if (cfg.dim !== undefined) {
-            dimSlider.value = cfg.dim;
-            document.documentElement.style.setProperty('--dim-amount', (cfg.dim / 100).toFixed(2));
-            document.getElementById('dimVal').textContent = cfg.dim + '%';
+          if (c.dim !== undefined) {
+            dimRange.value = c.dim;
+            document.documentElement.style.setProperty('--dim-amount', (c.dim / 100).toFixed(2));
+            document.getElementById('dimLbl').textContent = c.dim + '%';
           }
-          if (cfg.orbs !== undefined) {
-            orbToggle.checked = cfg.orbs;
-            orb1.style.opacity = orb2.style.opacity = cfg.orbs ? '1' : '0';
+          if (c.haptic !== undefined) {
+            hapticCheck.checked = c.haptic;
+          }
+          if (c.orbs !== undefined) {
+            orbCheck.checked = c.orbs;
+            orb1.style.opacity = orb2.style.opacity = c.orbs ? '1' : '0';
           }
         }
 
-        const savedLogs = localStorage.getItem('glass_calc_logs');
-        if (savedLogs) {
-          logs = JSON.parse(savedLogs);
-          drawLogs();
+        const savedHist = localStorage.getItem('gc_hist');
+        if (savedHist) {
+          hist = JSON.parse(savedHist);
+          renderHist();
         }
       } catch (e) {
-        wallpaperLayer.style.backgroundImage = `url('${offlineWallpapers[0]}')`;
+        wallpaperLayer.style.backgroundImage = `url('${presets[0]}')`;
       }
     }
 
     sciBtn.addEventListener('click', () => {
-      sciPanel.classList.toggle('open');
+      sciTray.classList.toggle('open');
       sciBtn.classList.toggle('active');
     });
 
     histBtn.addEventListener('click', () => {
-      closeDrawers();
-      historyDrawer.classList.add('open');
+      closeSheets();
+      historySheet.classList.add('open');
     });
 
     setBtn.addEventListener('click', () => {
-      closeDrawers();
-      settingsDrawer.classList.add('open');
+      closeSheets();
+      settingsSheet.classList.add('open');
     });
 
-    function closeDrawers() {
-      settingsDrawer.classList.remove('open');
-      historyDrawer.classList.remove('open');
+    function closeSheets() {
+      settingsSheet.classList.remove('open');
+      historySheet.classList.remove('open');
     }
 
-    blurSlider.addEventListener('input', (e) => {
-      const val = e.target.value;
-      document.documentElement.style.setProperty('--blur-amount', val + 'px');
-      document.getElementById('blurVal').textContent = val + 'px';
-      saveSettings();
+    blurRange.addEventListener('input', (e) => {
+      document.documentElement.style.setProperty('--blur-amount', e.target.value + 'px');
+      document.getElementById('blurLbl').textContent = e.target.value + 'px';
+      persistCfg();
     });
 
-    alphaSlider.addEventListener('input', (e) => {
-      const pct = e.target.value;
-      document.documentElement.style.setProperty('--glass-bg', `rgba(255, 255, 255, ${(pct / 100).toFixed(2)})`);
-      document.getElementById('alphaVal').textContent = pct + '%';
-      saveSettings();
+    alphaRange.addEventListener('input', (e) => {
+      document.documentElement.style.setProperty('--glass-bg', `rgba(255, 255, 255, ${(e.target.value / 100).toFixed(2)})`);
+      document.getElementById('alphaLbl').textContent = e.target.value + '%';
+      persistCfg();
     });
 
-    dimSlider.addEventListener('input', (e) => {
-      const pct = e.target.value;
-      document.documentElement.style.setProperty('--dim-amount', (pct / 100).toFixed(2));
-      document.getElementById('dimVal').textContent = pct + '%';
-      saveSettings();
+    dimRange.addEventListener('input', (e) => {
+      document.documentElement.style.setProperty('--dim-amount', (e.target.value / 100).toFixed(2));
+      document.getElementById('dimLbl').textContent = e.target.value + '%';
+      persistCfg();
     });
 
-    orbToggle.addEventListener('change', (e) => {
-      const op = e.target.checked ? '1' : '0';
-      orb1.style.opacity = op;
-      orb2.style.opacity = op;
-      saveSettings();
+    hapticCheck.addEventListener('change', persistCfg);
+
+    orbCheck.addEventListener('change', (e) => {
+      const v = e.target.checked ? '1' : '0';
+      orb1.style.opacity = orb2.style.opacity = v;
+      persistCfg();
     });
 
-    customBgInput.addEventListener('change', (e) => {
-      const file = e.target.files[0];
-      if (!file) return;
-      const reader = new FileReader();
-      reader.onload = (ev) => {
-        document.querySelectorAll('.preset-thumb').forEach(t => t.classList.remove('active'));
-        applyWallpaper(ev.target.result);
+    filePick.addEventListener('change', (e) => {
+      const f = e.target.files[0];
+      if (!f) return;
+      const r = new FileReader();
+      r.onload = (ev) => {
+        document.querySelectorAll('.wp-item').forEach(x => x.classList.remove('active'));
+        setWp(ev.target.result);
       };
-      reader.readAsDataURL(file);
+      r.readAsDataURL(f);
     });
 
-    function refreshScreen() {
-      const shown = expr || '0';
-      mainNum.textContent = shown;
-      if (shown.length > 14) {
-        mainNum.style.fontSize = '23px';
-      } else if (shown.length > 10) {
-        mainNum.style.fontSize = '29px';
+    function refreshView() {
+      const s = expr || '0';
+      resultText.textContent = s;
+      if (s.length > 14) {
+        resultText.style.fontSize = 'clamp(22px, 5dvh, 30px)';
+      } else if (s.length > 10) {
+        resultText.style.fontSize = 'clamp(28px, 6dvh, 38px)';
       } else {
-        mainNum.style.fontSize = '38px';
+        resultText.style.fontSize = '';
       }
     }
 
@@ -862,7 +1047,7 @@
       } else {
         expr += ch;
       }
-      refreshScreen();
+      refreshView();
     }
 
     function addFn(fn) {
@@ -871,26 +1056,26 @@
         finished = false;
       }
       expr += fn;
-      refreshScreen();
+      refreshView();
     }
 
     function resetCalc() {
       expr = '';
-      exprLine.textContent = '';
+      exprText.textContent = '';
       finished = false;
-      refreshScreen();
+      refreshView();
     }
 
     function delLast() {
       finished = false;
       expr = expr.slice(0, -1);
-      refreshScreen();
+      refreshView();
     }
 
     function flipSign() {
       if (!expr) return;
       expr = expr.startsWith('-') ? expr.slice(1) : '-' + expr;
-      refreshScreen();
+      refreshView();
     }
 
     function solveCalc() {
@@ -909,55 +1094,55 @@
           .replace(/log\(/g, 'Math.log10(')
           .replace(/(\d+)%/g, '($1/100)');
 
-        const openB = (code.match(/\(/g) || []).length;
-        const closeB = (code.match(/\)/g) || []).length;
-        if (openB > closeB) code += ')'.repeat(openB - closeB);
+        const o = (code.match(/\(/g) || []).length;
+        const c = (code.match(/\)/g) || []).length;
+        if (o > c) code += ')'.repeat(o - c);
 
         const ans = Function('"use strict";return (' + code + ')')();
-        if (!isFinite(ans) || isNaN(ans)) throw new Error('Math Error');
+        if (!isFinite(ans) || isNaN(ans)) throw new Error('Err');
 
-        const cleanAns = Number(ans.toFixed(10)).toString();
-        logs.unshift({ e: expr, r: cleanAns });
-        if (logs.length > 40) logs.pop();
-        try { localStorage.setItem('glass_calc_logs', JSON.stringify(logs)); } catch (e) {}
-        drawLogs();
+        const clean = Number(ans.toFixed(10)).toString();
+        hist.unshift({ e: expr, r: clean });
+        if (hist.length > 50) hist.pop();
+        try { localStorage.setItem('gc_hist', JSON.stringify(hist)); } catch (e) {}
+        renderHist();
 
-        exprLine.textContent = expr + ' =';
-        expr = cleanAns;
+        exprText.textContent = expr + ' =';
+        expr = clean;
         finished = true;
-        refreshScreen();
+        refreshView();
       } catch {
-        exprLine.textContent = 'Илэрхийлэл буруу байна';
-        mainNum.textContent = 'Error';
+        exprText.textContent = 'Илэрхийлэл буруу';
+        resultText.textContent = 'Error';
         expr = '';
       }
     }
 
-    function drawLogs() {
-      if (!logs.length) {
-        historyItems.innerHTML = '<div class="empty-msg">Одоогоор түүх хоосон байна</div>';
+    function renderHist() {
+      if (!hist.length) {
+        historyScroll.innerHTML = '<div class="empty-state">Одоогоор түүх хоосон байна</div>';
         return;
       }
-      historyItems.innerHTML = logs.map((item, i) => `
-        <div class="h-card" onclick="pickLog(${i})">
-          <div class="exp">${item.e}</div>
-          <div class="res">${item.r}</div>
+      historyScroll.innerHTML = hist.map((item, i) => `
+        <div class="hist-row" onclick="pickHist(${i})">
+          <div class="hist-exp">${item.e}</div>
+          <div class="hist-res">${item.r}</div>
         </div>
       `).join('');
     }
 
-    function pickLog(i) {
-      expr = logs[i].r;
-      exprLine.textContent = logs[i].e + ' =';
+    function pickHist(i) {
+      expr = hist[i].r;
+      exprText.textContent = hist[i].e + ' =';
       finished = true;
-      refreshScreen();
-      closeDrawers();
+      refreshView();
+      closeSheets();
     }
 
-    function wipeHistory() {
-      logs = [];
-      try { localStorage.removeItem('glass_calc_logs'); } catch (e) {}
-      drawLogs();
+    function clearHist() {
+      hist = [];
+      try { localStorage.removeItem('gc_hist'); } catch (e) {}
+      renderHist();
     }
 
     document.addEventListener('keydown', (e) => {
@@ -976,11 +1161,11 @@
       } else if (e.key === 'Backspace') {
         delLast();
       } else if (e.key === 'Escape') {
-        closeDrawers();
+        closeSheets();
       }
     });
 
-    loadSavedState();
+    restoreState();
   </script>
 </body>
 </html>
